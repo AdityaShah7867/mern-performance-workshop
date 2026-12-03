@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance and Scaling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFFFFF;--fg:#1A1919;--muted:#57534E;--dim:#A8A29E;--line:#DEDCD9;--box:#FAFAF9;--am:#8A38F5}
+:root[data-theme="dark"]{--bg:#1A1919;--fg:#F5F5F4;--muted:#9A9998;--dim:#63615F;--line:#3A3938;--box:#242323;--am:#AC75FF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:Inter,-apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+#deck{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);container-type:size}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:11cqh 8cqw 12cqh}
+.slide.on{display:flex}
+.slide.mid{justify-content:center}
+.kicker{color:var(--am);font-size:1.15cqw;font-weight:600;letter-spacing:.22em;text-transform:uppercase}
+h1{font-size:5.6cqw;font-weight:600;line-height:1.1;letter-spacing:-.03em;margin-top:2.6cqh}
+h2{font-size:2.9cqw;font-weight:600;line-height:1.2;letter-spacing:-.022em;margin-top:2cqh;max-width:82%}
+.body{position:relative;flex:1;margin-top:6cqh}
+.step{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center}
+.step.on{display:flex;animation:in .4s cubic-bezier(.16,.84,.34,1) both}
+.step.cont.on{animation:none}
+.step.top{justify-content:flex-start;padding-top:1cqh}
+.step.top > *{flex-shrink:0}
+.step.fin{justify-content:flex-end}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+
+.hero{font-size:4cqw;font-weight:600;line-height:1.24;letter-spacing:-.025em;max-width:88%}
+.say{font-size:2.9cqw;font-weight:500;line-height:1.3;letter-spacing:-.018em;max-width:88%}
+.am{color:var(--am)}
+.note{font-size:1.5cqw;color:var(--muted);line-height:1.5;margin-top:3cqh;max-width:64%}
+.lede{font-size:1.9cqw;color:var(--muted);line-height:1.45;margin-top:2.8cqh;max-width:58%}
+.tag{font-size:1.1cqw;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--am);margin-bottom:2.6cqh}
+.tag.q{color:var(--dim)}
+del{color:var(--dim);text-decoration-thickness:1px}
+.src{font-size:1.05cqw;color:var(--dim);margin-top:2.4cqh}
+.meta{display:flex;gap:7cqw;margin-top:8cqh}
+.meta p{font-size:1.6cqw;margin-top:1cqh;color:var(--muted)}
+.meta .tag{color:var(--dim);margin:0}
+
+pre,.flow{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+pre{font-size:1.9cqw;line-height:1.7;color:var(--muted);white-space:pre-wrap;max-width:82%}
+pre .k,.flow b{color:var(--fg);font-weight:500}
+.flow{font-size:1.9cqw;line-height:1.85;color:var(--muted);white-space:pre-line}
+.flow .a{color:var(--am)}
+
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw}
+.qs > div{border-top:2px solid var(--line);padding-top:2.6cqh}
+.qs .n{font-size:2.6cqw;font-weight:600;color:var(--am);margin-bottom:1.6cqh}
+.qs p{font-size:1.9cqw;line-height:1.4}
+.qs .hi{border-top-color:var(--am)}
+
+.fix{margin-top:5cqh;border-left:2px solid var(--am);padding-left:1.4cqw}
+.fix .tag{margin-bottom:1.2cqh}
+.fix p{font-size:2.2cqw;font-weight:500;line-height:1.3}
+.fix .say{font-size:2.9cqw}
+
+.rev{display:grid;grid-template-columns:34cqw 1fr;gap:4cqw;align-items:center}
+.rev img{width:100%;background:#fff;padding:1.2cqw;border-radius:10px;border:1px solid var(--line);display:block}
+
+.win{border:1px solid var(--line);border-radius:12px;background:var(--box);overflow:hidden;max-width:92%}
+.bar{display:flex;align-items:center;gap:.6cqw;padding:1.4cqh 1.2cqw;border-bottom:1px solid var(--line)}
+.bar i{width:.75cqw;height:.75cqw;border-radius:50%;background:var(--line)}
+.bar i:first-child{background:var(--am)}
+.bar span{margin-left:1cqw;font:500 .95cqw "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.cmd{padding:4cqh 2.4cqw;font:1.75cqw/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--muted)}
+.cmd b{color:var(--fg);font-weight:500}
+.cmd .more{padding-left:2ch}
+.out{color:var(--dim);font-size:1.4cqw;margin-top:.6cqh}
+.typed{--n:10;display:inline-block;vertical-align:bottom;overflow:hidden;white-space:nowrap;width:0;animation:type calc(var(--n) * .07s) steps(var(--n)) .3s forwards}
+@keyframes type{to{width:calc(var(--n) * 1ch)}}
+.cur{display:inline-block;width:.55em;height:1.15em;margin-left:.15em;background:var(--am);vertical-align:-.2em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.seq{animation:in .45s cubic-bezier(.16,.84,.34,1) both;animation-delay:var(--d)}
+.panel{max-width:92%;margin-top:2.4cqh;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:2.4cqh 2cqw}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:2cqw;font-size:1.6cqw;font-weight:600}
+.badge{position:relative;font:500 1.05cqw "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+.badge i{font-style:normal;padding:.6cqh .9cqw;border-radius:999px;white-space:nowrap;display:inline-block;color:var(--dim);border:1px solid var(--line)}
+.badge i.hot{color:#fff;background:var(--am);border-color:var(--am)}
+.badge i.gone{animation:gone .3s var(--d) forwards}
+.badge i.pop{position:absolute;right:0;top:0;animation:pop .35s cubic-bezier(.16,.84,.34,1) var(--d) both}
+@keyframes gone{to{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.log{margin-top:2cqh;border-top:1px solid var(--line);padding-top:1.6cqh;font:1.35cqw/2.1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--muted)}
+.log .hi{color:var(--fg)}
+.log .ok{color:var(--am);margin-right:.9ch}
+.log .fn{display:inline-block;min-width:20ch;color:var(--fg)}
+.dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--am);margin-right:.9ch;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:.8cqw;margin-top:2cqh;font:1.2cqw "JetBrains Mono",ui-monospace,Menlo,monospace}
+.chain .nd{border:1px solid var(--line);border-radius:6px;padding:.8cqh .9cqw;color:var(--fg)}
+.chain .hot{border-color:var(--am);color:var(--am)}
+.chain .ar{color:var(--am)}
+
+.loop{position:absolute;inset:0;--w:12.4cqw;--gap:1.9cqw}
+.card{position:absolute;top:3cqh;left:calc(var(--i) * (var(--w) + var(--gap)));width:var(--w);height:15cqh;padding:1.6cqh 1.1cqw;border:1.5px solid var(--am);border-radius:12px;background:var(--box);overflow:hidden;transition:all .6s cubic-bezier(.16,.84,.34,1)}
+.card.opt{border-style:dashed}
+.cn{font-size:.9cqw;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--am);transition:font-size .6s}
+.ct{font-size:1.5cqw;font-weight:600;margin-top:1cqh;transition:font-size .6s}
+.cs{font-size:.95cqw;color:var(--muted);margin-top:.8cqh;line-height:1.35}
+.card ul{list-style:none;display:none}
+.card.f{top:23cqh;left:18cqw;width:48cqw;height:36cqh;padding:3.4cqh 2.6cqw;box-shadow:0 0 0 6px color-mix(in srgb,var(--am) 14%,transparent)}
+.card.f .cn{font-size:1.2cqw}
+.card.f .ct{font-size:3cqw}
+.card.f .cs{display:none}
+.card.f ul{display:block;margin-top:2cqh}
+.card.f li{font-size:1.75cqw;line-height:1.75;color:var(--muted)}
+.card.f li::before{content:"› ";color:var(--am)}
+.card.h{top:29cqh;left:18cqw;width:48cqw;height:36cqh;opacity:0;pointer-events:none}
+.arr{position:absolute;top:8.5cqh;left:calc(var(--i) * (var(--w) + var(--gap)) + var(--w));width:var(--gap);text-align:center;color:var(--am);font-size:1.4cqw;opacity:0;transition:opacity .4s}
+.arr.on{opacity:1}
+.back{position:absolute;top:18cqh;left:calc(var(--w) / 2);height:5cqh;border:1.5px dashed var(--dim);border-top:none;border-radius:0 0 14px 14px;opacity:0;transition:opacity .5s}
+.back.on{opacity:1}
+.back span{position:absolute;left:50%;bottom:-1.2cqh;transform:translateX(-50%);background:var(--bg);padding:0 1cqw;font-size:1cqw;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+
+#hud{position:fixed;bottom:2.6vh;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 3vw;font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;pointer-events:none}
+#dots{display:flex;gap:7px}
+#dots i{width:5px;height:5px;border-radius:50%;background:var(--line)}
+#dots i.on{background:var(--am)}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.meme{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px dashed var(--dim);border-radius:10px;color:var(--dim);font-size:1.2cqw;line-height:1.7;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide mid">
+  <div class="kicker">Performance and scaling · 30 minutes</div>
+  <h1>Your AI wrote code that works.<br>Will it work for 10,000 users?</h1>
+  <p class="lede">What to measure, what to fix, and what to ask for in your MERN project.</p>
+  <div class="meta">
+    <div><div class="tag q">Presenter</div><p>Aditya Shah</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The room</div>
+  <h2>Three quick questions before we start</h2>
+  <div class="body">
+    <div class="step"><div class="qs">
+      <div><div class="n">01</div><p>Who used AI to write a database query in the workshop?</p></div>
+      <div><div class="n">02</div><p>Who tested their app with more than 100 records?</p></div>
+      <div class="hi"><div class="n">03</div><p>Who knows how many milliseconds their slowest API takes?</p></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Why this matters</div>
+  <h2>Correct and fast are two different things</h2>
+  <div class="body">
+    <div class="step"><div class="tag q">In the workshop</div><div class="flow">10 documents <span class="a">→</span> every query is fast</div><p class="note">With 10 rows, even the worst query answers instantly.</p></div>
+    <div class="step"><div class="tag">In real life</div><div class="flow"><b>100,000 documents</b> <span class="a">→</span> same code, different story</div><p class="note">Nothing in the code changed. Only the data grew.</p></div>
+    <div class="step"><div class="rev">
+      <div><p class="say">AI gives you code that works. Nobody told it about <span class="am">100,000 rows</span>.</p></div>
+      <img onerror="this.remove()" src="memes/slot-1.png" alt="Man in a black suit laughing at a microphone" style="width:auto;max-width:100%;max-height:44cqh;object-fit:contain;justify-self:end">
+    </div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The method</div>
+  <h2>Three steps before you call anything slow</h2>
+  <div class="body">
+    <div class="loop" style="--w:24cqw;--gap:3cqw">
+      <div class="card" style="--i:0"><div class="cn">01</div><div class="ct">Measure</div><div class="cs">Get a number first</div><ul><li>Open the Network tab</li><li>Time one API call</li><li>Write the number down</li></ul></div>
+      <div class="card" style="--i:1"><div class="cn">02</div><div class="ct">Find</div><div class="cs">Ask the database why</div><ul><li>Run .explain() on the query</li><li>COLLSCAN or IXSCAN?</li><li>Docs examined vs returned</li></ul></div>
+      <div class="card" style="--i:2"><div class="cn">03</div><div class="ct">Fix</div><div class="cs">One change, then re-measure</div><ul><li>Change one thing only</li><li>Measure again</li><li>Keep the before and after</li></ul></div>
+      <div class="arr" style="--i:0">→</div><div class="arr" style="--i:1">→</div>
+      <div class="back" style="width:calc(2 * (var(--w) + var(--gap)))"><span>↺ Next endpoint</span></div>
+    </div>
+    <div class="step"></div><div class="step"></div><div class="step"></div>
+    <div class="step fin"><p class="note">No number, no fix. Guessing is how you speed up the wrong thing.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 1 and 2 · Measure and find</div>
+  <h2>The database will tell you why it is slow, if you ask</h2>
+  <div class="body">
+    <div class="step top"><div class="win"><div class="bar"><i></i><i></i><i></i><span>mongosh · perf_demo</span></div>
+      <div class="cmd" style="padding:2.5cqh 2.4cqw"><span class="am">❯</span> <b>db.posts.find({ category: 'tech' }).sort({ createdAt: -1 }).limit(20)</b>
+        <div class="more"><b class="am">.explain('executionStats')</b></div></div></div></div>
+    <div class="step cont top"><div class="win"><div class="bar"><i></i><i></i><i></i><span>mongosh · perf_demo</span></div>
+      <div class="cmd" style="padding:2.5cqh 2.4cqw"><span class="am">❯</span> <b>db.posts.find({ category: 'tech' }).sort({ createdAt: -1 }).limit(20)</b>
+        <div class="more"><b class="am">.explain('executionStats')</b></div></div></div>
+      <div class="panel seq" style="--d:.3s">
+        <div class="ph"><span>What MongoDB did</span><span class="badge"><i class="hot">Full scan</i></span></div>
+        <div class="log">
+          <div class="seq hi" style="--d:.8s"><span class="fn">stage</span>COLLSCAN</div>
+          <div class="seq hi" style="--d:1.3s"><span class="fn">totalDocsExamined</span><span data-fill>200,000</span></div>
+          <div class="seq" style="--d:1.8s"><span class="fn">nReturned</span>20</div>
+        </div></div></div>
+    <div class="step"><div class="rev">
+      <div><p class="hero" style="max-width:none">It read <span class="am" data-fill>200,000</span> documents to give you 20.</p><p class="note" style="max-width:none">COLLSCAN means it checked every document in the collection, one by one.</p></div>
+      <img onerror="this.remove()" src="memes/slot-2.webp" alt="Man in a suit frowning through a magnifying glass" style="width:auto;max-width:100%;max-height:44cqh;object-fit:contain;justify-self:end">
+    </div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Fix 1 · Index</div>
+  <h2>An index turns 200,000 reads into 20</h2>
+  <div class="body">
+    <div class="step top"><div class="win"><div class="bar"><i></i><i></i><i></i><span>mongosh · perf_demo</span></div>
+      <div class="cmd" style="padding:2.5cqh 2.4cqw"><span class="am">❯</span> <b>db.posts.createIndex({ category: 1, createdAt: -1 })</b></div></div></div>
+    <div class="step cont top"><div class="win"><div class="bar"><i></i><i></i><i></i><span>mongosh · perf_demo</span></div>
+      <div class="cmd" style="padding:2.5cqh 2.4cqw"><span class="am">❯</span> <b>db.posts.createIndex({ category: 1, createdAt: -1 })</b></div></div>
+      <div class="panel seq" style="--d:.3s">
+        <div class="ph"><span>Same query, before and after</span><span class="badge"><i class="hot">Live demo</i></span></div>
+        <div class="log">
+          <div class="seq" style="--d:.8s"><span class="fn">Index OFF</span><span data-fill>93 ms</span> · COLLSCAN · <span data-fill>200,000</span> examined</div>
+          <div class="seq hi" style="--d:1.5s"><span class="fn">Index ON</span><span class="am" data-fill>7 ms</span> · IXSCAN · 20 examined</div>
+        </div></div></div>
+    <div class="step"><p class="hero">Same query. Same code. <span class="am">One line in the database.</span></p><p class="note">Index the fields you filter and sort by.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Fix 2 · Pagination</div>
+  <h2>Nobody reads 20,000 posts, so stop sending them</h2>
+  <div class="body">
+    <div class="step"><div class="tag q">What the AI wrote</div><p class="say mono" style="color:var(--muted);font-size:2.2cqw">Post.find({ category: 'tech' })</p><p class="note"><span data-fill>20,067</span> documents. <span data-fill>14 MB</span> sent to a page that shows 20.</p>
+      <div class="fix"><div class="tag">What to ask for</div><p class="say mono">.skip((page - 1) * 20)<span class="am">.limit(20)</span></p></div></div>
+    <div class="step"><p class="hero"><span class="am" data-fill>1,000 times</span> less data for one extra line.</p><p class="note"><span data-fill>14 MB</span> became <span data-fill>14 KB</span>. Every list endpoint needs a limit.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Fix 3 · Over-fetching</div>
+  <h2>Ask the database only for what the screen shows</h2>
+  <div class="body">
+    <div class="step"><div class="win"><div class="bar"><i></i><i></i><i></i><span>routes · posts.js</span></div>
+      <div class="cmd">Post.find({ category: 'tech' }).limit(2000)
+        <div class="more"><b class="am">.select('title likes createdAt')</b></div>
+        <div class="more"><b class="am">.lean()</b></div></div></div></div>
+    <div class="step"><p class="hero"><span data-fill>1,432 KB</span> <span class="am">→</span> <span class="am" data-fill>254 KB</span></p><p class="note">A list view needs a title, not the full body. And .lean() returns plain objects instead of building 2,000 Mongoose documents.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Fix 4 · N+1 queries</div>
+  <h2>A query inside a loop is 201 trips to the database</h2>
+  <div class="body">
+    <div class="step"><div class="tag q">Works, but slow</div><pre><span class="k">const posts = await Post.find().limit(200)</span>
+for (const post of posts) {
+  post.author = <span class="k">await User.findById(post.author)</span>
+}</pre><p class="note">1 query for the posts, then 200 more, one at a time.</p></div>
+    <div class="step"><div class="tag">Two queries total</div><pre><span class="k">const posts = await Post.find().limit(200)</span>
+  <span class="am">.populate('author')</span></pre><p class="note"><span data-fill>58 ms</span> became <span data-fill>7 ms</span> on my laptop. On a cloud database every trip also pays for the network.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Frontend</div>
+  <h2>React follows the same rule: send less</h2>
+  <div class="body">
+    <div class="step"><p class="say">Open the Network tab and look at the size of your <span class="am">JavaScript bundle</span>.</p><p class="note">Every user downloads all of it before they see anything.</p></div>
+    <div class="step"><div class="tag">Load a page only when it is opened</div><pre><span class="k">const Dashboard = </span><span class="am">lazy</span><span class="k">(() => import('./Dashboard'))</span></pre><p class="note">The login page should not ship the code for the admin dashboard.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Scaling</div>
+  <h2>Scaling is adding boxes, in this order</h2>
+  <div class="body">
+    <div class="step"><div class="tag q">Today</div><div class="flow">Browser <span class="a">→</span> One server <span class="a">→</span> MongoDB</div><p class="note">Good for your first few hundred users. Fix your queries before leaving this stage.</p></div>
+    <div class="step"><div class="tag">More users</div><div class="flow">Browser <span class="a">→</span> <b>Load balancer</b> <span class="a">→</span> <b>Server × 3</b> <span class="a">→</span> MongoDB</div><p class="note">Works only if servers remember nothing. Keep logins in a token or the database, not in server memory.</p></div>
+    <div class="step"><div class="tag">More reads</div><div class="flow">Server × 3 <span class="a">→</span> <b>Cache</b> <span class="a">→</span> MongoDB primary
+                        <span class="a">↳</span> <b>Read replicas</b></div><p class="note">Cache answers that many users ask for. Send reads to replicas, writes to the primary.</p></div>
+    <div class="step"><p class="hero">A slow query on 3 servers is <span class="am">3 slow queries</span>.</p><p class="note">More machines multiply what you already have. Fix the code first.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Over to you</div>
+  <h2>Tonight, fix one slow endpoint in your own project</h2>
+  <div class="body">
+    <div class="step"><div class="qs">
+      <div><div class="n">01</div><p>Time your slowest API call. Write the number down.</p></div>
+      <div><div class="n">02</div><p>Run .explain() on its query. Look for COLLSCAN.</p></div>
+      <div class="hi"><div class="n">03</div><p>Fix one thing. Measure again. Share both numbers.</p></div>
+    </div></div>
+    <div class="step"><div class="tag">Ask your AI this, for every endpoint</div><div class="win"><div class="bar"><i></i><i></i><i></i><span>your ai assistant</span></div>
+      <div class="cmd"><span class="am">❯</span> <b>This collection will have 100,000 documents.</b>
+        <div class="more">What will be slow in this endpoint,</div>
+        <div class="more">and which indexes does it need?</div></div></div></div>
+    <div class="step"><p class="hero">Working code is where you start. <span class="am">Measured code is the job.</span></p></div>
+  </div>
+</section>
+
+</div>
+<div id="hud"><span>Performance and scaling · Aditya Shah</span><span id="dots"></span><span id="count"></span></div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+const steps=slides.map(s=>[...s.querySelectorAll('.step')]);
+const views=slides.flatMap((s,i)=>Array.from({length:Math.max(1,steps[i].length)},(_,t)=>[i,t]));
+let v=0;
+function show(n){
+  v=Math.max(0,Math.min(views.length-1,n));
+  const [s,t]=views[v];
+  slides.forEach((el,i)=>el.classList.toggle('on',i===s));
+  steps[s].forEach((el,k)=>el.classList.toggle('on',k===t));
+  document.getElementById('count').textContent=(s+1)+' / '+slides.length;
+  document.getElementById('dots').innerHTML=steps[s].map((_,k)=>'<i class="'+(k===t?'on':'')+'"></i>').join('');
+  const cards=slides[s].querySelectorAll('.card'),nc=cards.length;
+  cards.forEach((c,i)=>{c.classList.toggle('f',i===t&&t<nc);c.classList.toggle('h',i>t&&t<nc)});
+  slides[s].querySelectorAll('.arr').forEach((a,i)=>a.classList.toggle('on',i+1<t||t>=nc));
+  slides[s].querySelector('.back')?.classList.toggle('on',t>=nc);
+  history.replaceState(null,'','#'+(s+1)+(t?'.'+(t+1):''));
+}
+const themeKey='deck-theme:'+location.pathname;
+function theme(next){document.documentElement.dataset.theme=next;try{localStorage.setItem(themeKey,next)}catch(e){}}
+addEventListener('click',()=>show(v+1));
+addEventListener('contextmenu',e=>{e.preventDefault();show(v-1)});
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();show(v+1)}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(v-1)}
+  else if(e.key==='Home')show(0);
+  else if(e.key==='End')show(views.length-1);
+  else if(e.key==='f'||e.key==='F')theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+});
+let saved='light';try{saved=localStorage.getItem(themeKey)||'light'}catch(e){}
+theme(saved);
+const [hs,ht]=(location.hash.slice(1)||'1').split('.').map(Number);
+show(Math.max(0,views.findIndex(([s,t])=>s===(hs||1)-1&&t===(ht||1)-1)));
+</script>
+</body>
+</html>

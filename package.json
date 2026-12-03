@@ -1,0 +1,15 @@
+{
+  "name": "mern-perf-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "mongoose": "^8.9.0",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
