@@ -75,7 +75,7 @@ Want a different size? Pass the number of posts:
 npm run seed -- 1000000
 ```
 
-More posts make the slow queries slower. 200,000 is enough to see the gap. 1,000,000 makes it obvious on a projector and uses roughly 250 MB of disk.
+The numbers in the session slides come from a run with 1,000,000 posts. More posts make the slow queries slower. 200,000 is enough to see the gap. 1,000,000 makes it obvious on a projector and uses roughly 250 MB of disk.
 
 ## 4. Run the app
 

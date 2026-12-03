@@ -194,11 +194,11 @@ pre .k,.flow b{color:var(--fg);font-weight:500}
         <div class="ph"><span>What MongoDB did</span><span class="badge"><i class="hot">Full scan</i></span></div>
         <div class="log">
           <div class="seq hi" style="--d:.8s"><span class="fn">stage</span>COLLSCAN</div>
-          <div class="seq hi" style="--d:1.3s"><span class="fn">totalDocsExamined</span><span data-fill>200,000</span></div>
+          <div class="seq hi" style="--d:1.3s"><span class="fn">totalDocsExamined</span><span data-fill>1,000,000</span></div>
           <div class="seq" style="--d:1.8s"><span class="fn">nReturned</span>20</div>
         </div></div></div>
     <div class="step"><div class="rev">
-      <div><p class="hero" style="max-width:none">It read <span class="am" data-fill>200,000</span> documents to give you 20.</p><p class="note" style="max-width:none">COLLSCAN means it checked every document in the collection, one by one.</p></div>
+      <div><p class="hero" style="max-width:none">It read <span class="am" data-fill>1,000,000</span> documents to give you 20.</p><p class="note" style="max-width:none">COLLSCAN means it checked every document in the collection, one by one.</p></div>
       <img onerror="this.remove()" src="memes/slot-2.webp" alt="Man in a suit frowning through a magnifying glass" style="width:auto;max-width:100%;max-height:44cqh;object-fit:contain;justify-self:end">
     </div></div>
   </div>
@@ -206,7 +206,7 @@ pre .k,.flow b{color:var(--fg);font-weight:500}
 
 <section class="slide">
   <div class="kicker">Fix 1 · Index</div>
-  <h2>An index turns 200,000 reads into 20</h2>
+  <h2>An index turns 1,000,000 reads into 20</h2>
   <div class="body">
     <div class="step top"><div class="win"><div class="bar"><i></i><i></i><i></i><span>mongosh · perf_demo</span></div>
       <div class="cmd" style="padding:2.5cqh 2.4cqw"><span class="am">❯</span> <b>db.posts.createIndex({ category: 1, createdAt: -1 })</b></div></div></div>
@@ -215,8 +215,8 @@ pre .k,.flow b{color:var(--fg);font-weight:500}
       <div class="panel seq" style="--d:.3s">
         <div class="ph"><span>Same query, before and after</span><span class="badge"><i class="hot">Live demo</i></span></div>
         <div class="log">
-          <div class="seq" style="--d:.8s"><span class="fn">Index OFF</span><span data-fill>93 ms</span> · COLLSCAN · <span data-fill>200,000</span> examined</div>
-          <div class="seq hi" style="--d:1.5s"><span class="fn">Index ON</span><span class="am" data-fill>7 ms</span> · IXSCAN · 20 examined</div>
+          <div class="seq" style="--d:.8s"><span class="fn">Index OFF</span><span data-fill>154 ms</span> · COLLSCAN · <span data-fill>1,000,000</span> examined</div>
+          <div class="seq hi" style="--d:1.5s"><span class="fn">Index ON</span><span class="am" data-fill>1 ms</span> · IXSCAN · 20 examined</div>
         </div></div></div>
     <div class="step"><p class="hero">Same query. Same code. <span class="am">One line in the database.</span></p><p class="note">Index the fields you filter and sort by.</p></div>
   </div>
@@ -224,11 +224,11 @@ pre .k,.flow b{color:var(--fg);font-weight:500}
 
 <section class="slide">
   <div class="kicker">Fix 2 · Pagination</div>
-  <h2>Nobody reads 20,000 posts, so stop sending them</h2>
+  <h2>Nobody reads 100,000 posts, so stop sending them</h2>
   <div class="body">
-    <div class="step"><div class="tag q">What the AI wrote</div><p class="say mono" style="color:var(--muted);font-size:2.2cqw">Post.find({ category: 'tech' })</p><p class="note"><span data-fill>20,067</span> documents. <span data-fill>14 MB</span> sent to a page that shows 20.</p>
+    <div class="step"><div class="tag q">What the AI wrote</div><p class="say mono" style="color:var(--muted);font-size:2.2cqw">Post.find({ category: 'tech' })</p><p class="note"><span data-fill>99,988</span> documents. <span data-fill>72 MB</span> sent to a page that shows 20.</p>
       <div class="fix"><div class="tag">What to ask for</div><p class="say mono">.skip((page - 1) * 20)<span class="am">.limit(20)</span></p></div></div>
-    <div class="step"><p class="hero"><span class="am" data-fill>1,000 times</span> less data for one extra line.</p><p class="note"><span data-fill>14 MB</span> became <span data-fill>14 KB</span>. Every list endpoint needs a limit.</p></div>
+    <div class="step"><p class="hero"><span class="am" data-fill>5,000 times</span> less data for one extra line.</p><p class="note"><span data-fill>72 MB</span> became <span data-fill>14 KB</span>. Every list endpoint needs a limit.</p></div>
   </div>
 </section>
 
@@ -253,7 +253,7 @@ for (const post of posts) {
   post.author = <span class="k">await User.findById(post.author)</span>
 }</pre><p class="note">1 query for the posts, then 200 more, one at a time.</p></div>
     <div class="step"><div class="tag">Two queries total</div><pre><span class="k">const posts = await Post.find().limit(200)</span>
-  <span class="am">.populate('author')</span></pre><p class="note"><span data-fill>58 ms</span> became <span data-fill>7 ms</span> on my laptop. On a cloud database every trip also pays for the network.</p></div>
+  <span class="am">.populate('author')</span></pre><p class="note"><span data-fill>53 ms</span> became <span data-fill>4 ms</span> on my laptop. On a cloud database every trip also pays for the network.</p></div>
   </div>
 </section>
 
