@@ -70,6 +70,8 @@ This drops the `security_demo` database and creates three users and five posts. 
 
 These are demo accounts for a local database. Never use passwords like these anywhere real.
 
+The login page has a button for each account that fills the form for you.
+
 ## 4. Run the app
 
 ```bash
@@ -77,6 +79,21 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+## How the app works
+
+| Page | Who can open it | What it does |
+| --- | --- | --- |
+| `/` | Everyone | Lists all posts. Logged-in users also get a form to write a post, and Edit and Delete on their own posts. |
+| `/login` | Everyone | Email and password form, plus the demo account buttons. |
+| `/admin` | Admins | Lists users and lets an admin delete them. Everyone else sees "admins only". |
+
+1. You log in. The server checks the password and sends back a token.
+2. The browser saves the token in Local Storage and reads your name and role from it.
+3. Every later request sends the token in the `Authorization` header.
+4. The server checks the token and decides what you may do.
+
+The header shows who you are, a **Log out** link, and the **API mode** switch. The switch changes only what the server does. The pages stay the same.
 
 ## The four demos
 
@@ -100,7 +117,7 @@ You see Alice's id, name, email and role in plain text.
 
 ### 2. A hidden button is not security
 
-Alice sees no Edit or Delete button on Bob's posts, and no admin panel. The buttons are hidden in React. The API is still there.
+Alice sees no Edit or Delete button on Bob's posts and no Admin link, and opening `/admin` tells her it is for admins only. All of that is hidden in React. The API is still there.
 
 1. Stay logged in as Alice.
 2. Paste this in the Console to list every user. Alice is not an admin:
@@ -146,7 +163,7 @@ Run `npm run seed` to bring Bob back.
 
 ### 4. The API key is in the JavaScript
 
-The "Tip of the day" box calls an API that needs a key. The key is in a frontend environment variable.
+The "Tip of the day" line at the bottom of every page calls an API that needs a key. The key is in a frontend environment variable.
 
 1. Open DevTools, go to **Network**, reload, and find the `quote` request. The key is in the URL.
 2. Or go to **Sources**, press Ctrl+Shift+F (Cmd+Option+F on a Mac) and search for `quote-demo-key`. It is in the JavaScript that every visitor downloads.
@@ -165,7 +182,10 @@ The "Tip of the day" box calls an API that needs a key. The key is in a frontend
 | `app/api/posts/` | Create, read, update and delete posts |
 | `app/api/users/` | List and delete users |
 | `app/api/quote/route.js` | The fake outside API for demo 4 |
-| `app/App.js` | The whole screen |
+| `app/page.js` | The posts page |
+| `app/login/page.js` | The login page |
+| `app/admin/page.js` | The admin page |
+| `app/shared.js` | The header, the API helper and the token reader |
 | `scripts/seed.js` | The seed script |
 
 Search the API folder for `isFixed()` to see every hole next to its fix.
