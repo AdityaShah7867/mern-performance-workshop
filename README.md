@@ -1,5 +1,9 @@
 # MERN security workshop
 
+<img width="807" height="484" alt="image" src="https://github.com/user-attachments/assets/067c4159-60d6-4d20-a425-1a0efcce114c" />
+
+
+
 A small blog with login and full create, read, update and delete. It works, and it has four security holes on purpose.
 
 Every hole can be found with browser DevTools alone. A switch in the header changes the API between **Vulnerable** and **Fixed**, so you can show the problem and then the fix.
