@@ -172,6 +172,28 @@ The "Tip of the day" line at the bottom of every page calls an API that needs a 
 
 **The fix** is not behind the switch, because it means moving code: call the outside API from your own server route, keep the key in a server-only variable, and let the browser call your route. The key in this demo unlocks nothing real.
 
+## Tests
+
+**Unit tests** check single functions: creating and checking tokens, and cleaning post input. They need no database and no running app.
+
+```bash
+npm run test:unit
+```
+
+**End-to-end tests** call the real API over HTTP with a real database. They cover login, post create/read/update/delete, and every hole in both Vulnerable and Fixed mode. Start the app first with `npm run dev`, then in a second terminal:
+
+```bash
+npm run test:e2e
+```
+
+If the app runs on another port, pass the address:
+
+```bash
+BASE_URL=http://localhost:3001 npm run test:e2e
+```
+
+The end-to-end tests reseed the database before and after they run, and leave the app in Vulnerable mode.
+
 ## Where the code is
 
 | File | What it does |
