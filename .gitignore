@@ -2,3 +2,5 @@ node_modules
 .next
 .env*
 !.env.sample
+test-results
+playwright-report

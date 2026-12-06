@@ -6,7 +6,8 @@
     "dev": "next dev",
     "seed": "node scripts/seed.js",
     "test:unit": "node --test tests/unit/auth.test.js tests/unit/posts.test.js",
-    "test:e2e": "node --test tests/e2e/api.test.js"
+    "test:e2e": "node --test tests/e2e/api.test.js",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -15,5 +16,8 @@
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

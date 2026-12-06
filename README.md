@@ -194,6 +194,20 @@ BASE_URL=http://localhost:3001 npm run test:e2e
 
 The end-to-end tests reseed the database before and after they run, and leave the app in Vulnerable mode.
 
+**Headed browser tests** open a real browser window and click through the app while you watch: a visitor reading posts, a wrong password, Alice writing, editing and deleting a post, the admin page, and the API mode switch. The first time, download the test browser:
+
+```bash
+npx playwright install chromium
+```
+
+Then, with the app running:
+
+```bash
+npm run test:e2e:headed
+```
+
+Each action is slowed down so a room can follow it. To change the pace, set `SLOW_MO` in milliseconds, for example `SLOW_MO=1000` for slower or `SLOW_MO=0` for full speed. `BASE_URL` works here too.
+
 ## Where the code is
 
 | File | What it does |
